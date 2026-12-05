@@ -57,12 +57,13 @@ let viewW = window.innerWidth;
 let viewH = window.innerHeight;
 let mouseNx = 0.5;
 let mouseNy = 0.5;
+let lastPointerType = 'mouse';
 let lastTime = performance.now();
 
 function resizeCanvas(): void {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  viewW = window.innerWidth;
-  viewH = window.innerHeight;
+  viewW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   canvas.width = Math.floor(viewW * dpr);
   canvas.height = Math.floor(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -70,6 +71,7 @@ function resizeCanvas(): void {
 
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
+window.visualViewport?.addEventListener('resize', resizeCanvas);
 
 function hidePopover(): void {
   state.selectedSlotId = null;
@@ -166,16 +168,19 @@ function openSlotPopover(slot: DefenseSlot): void {
 }
 
 canvas.addEventListener('pointermove', (ev) => {
+  lastPointerType = ev.pointerType;
   mouseNx = ev.clientX / viewW;
   mouseNy = ev.clientY / viewH;
 });
 
 canvas.addEventListener('pointerdown', (ev) => {
   sound.unlock();
+  lastPointerType = ev.pointerType;
   if (state.phase !== 'playing') return;
 
   const nx = ev.clientX / viewW;
   const ny = ev.clientY / viewH;
+  const isTouch = ev.pointerType === 'touch' || viewW < 768;
 
   if (state.airstrikeAiming) {
     launchAirstrike(state, nx, ny);
@@ -183,7 +188,7 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
 
   // 1. Check defense slots first
-  const hitSlotR = 0.036;
+  const hitSlotR = isTouch ? 0.062 : 0.036;
   for (const slot of state.slots) {
     const dist = Math.hypot((slot.nx - nx) * (viewW / Math.min(viewW, viewH)), (slot.ny - ny) * (viewH / Math.min(viewW, viewH)));
     if (dist <= hitSlotR) {
@@ -197,7 +202,7 @@ canvas.addEventListener('pointerdown', (ev) => {
 
   // 2. Check enemy click for Focus Fire
   let clickedEnemyId: number | null = null;
-  let bestDist = 0.045;
+  let bestDist = isTouch ? 0.072 : 0.045;
   for (const e of state.enemies) {
     const dist = Math.hypot((e.nx - nx) * (viewW / Math.min(viewW, viewH)), (e.ny - ny) * (viewH / Math.min(viewW, viewH)));
     if (dist < Math.max(bestDist, e.radius * 1.4)) {
@@ -352,7 +357,9 @@ function render(): void {
   drawJets(ctx, viewW, viewH, state.jets);
   drawParticles(ctx, viewW, viewH, state.particles);
   drawFloatingTexts(ctx, viewW, viewH, state.texts);
-  drawAirstrikeCursor(ctx, viewW, viewH, state, mouseNx, mouseNy);
+  if (lastPointerType !== 'touch') {
+    drawAirstrikeCursor(ctx, viewW, viewH, state, mouseNx, mouseNy);
+  }
 
   ctx.restore();
 }
