@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>蓝湾守望</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="hud-top" class="hud-bar">
+        <div class="hud-group">
+          <div class="stat-pill" id="stat-hp">
+            <span class="stat-dot dot-blue"></span>
+            <span class="stat-label">海岛防线</span>
+            <span class="stat-value" id="val-hp">100</span>
+          </div>
+          <div class="stat-pill" id="stat-supply">
+            <span class="stat-dot dot-gold"></span>
+            <span class="stat-label">军备补给</span>
+            <span class="stat-value" id="val-supply">240</span>
+          </div>
+          <div class="stat-pill" id="stat-wave">
+            <span class="stat-dot dot-red"></span>
+            <span class="stat-label">进攻波次</span>
+            <span class="stat-value" id="val-wave">1 / 6</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button class="hud-btn accent-btn" id="btn-next-wave" style="display: none">提前迎敌</button>
+          <button class="hud-btn" id="btn-speed">1X 速度</button>
+          <button class="hud-btn" id="btn-pause">暂停</button>
+          <button class="hud-btn" id="btn-mute">音效开</button>
+        </div>
+      </div>
+
+      <div id="hud-bottom" class="hud-bar">
+        <div class="skill-dock">
+          <button class="skill-btn" id="skill-airstrike" title="Q">
+            <div class="skill-progress" id="prog-airstrike"></div>
+            <span class="skill-key">Q</span>
+            <span class="skill-name">战机空袭</span>
+            <span class="skill-sub" id="sub-airstrike">就绪</span>
+          </button>
+          <button class="skill-btn" id="skill-overdrive" title="E">
+            <div class="skill-progress" id="prog-overdrive"></div>
+            <span class="skill-key">E</span>
+            <span class="skill-name">超载维修</span>
+            <span class="skill-sub" id="sub-overdrive">就绪</span>
+          </button>
+        </div>
+
+        <div class="hint-chip" id="hint-chip">点击海岛蓝标部署防线 点击敌舰集火</div>
+      </div>
+
+      <div id="build-popover" class="popover hidden"></div>
+
+      <div id="overlay-screen" class="overlay">
+        <div class="overlay-card">
+          <div class="overlay-badge">蓝军海防司令部</div>
+          <h1 id="overlay-title">蓝湾守望</h1>
+          <p id="overlay-desc">西岸红军舰队正横渡海峡 守住东岸海岛防线</p>
+          <div class="overlay-stats hidden" id="overlay-stats"></div>
+          <div class="overlay-actions">
+            <button class="primary-btn" id="btn-start">开始部署</button>
+            <button class="hud-btn hidden" id="btn-endless">进入无尽模式</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
