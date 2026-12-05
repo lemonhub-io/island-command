@@ -1,5 +1,5 @@
 import { sound } from './audio';
-import { SKILL_COOLDOWNS, TOWER_SPECS, WAVES } from './config';
+import { SKILL_COOLDOWNS, TOWER_SPECS, WAVES, WORLD_WIDTH } from './config';
 import {
   buildTower,
   callNextWaveEarly,
@@ -21,7 +21,7 @@ import {
   drawProjectiles,
   drawTowers
 } from './renderer/entities';
-import { drawEnvironment, drawSlots } from './renderer/environment';
+import { drawEnvironment, drawMinimap, drawSlots, getMinimapRect } from './renderer/environment';
 import type { DefenseSlot, TowerType } from './types';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -158,7 +158,7 @@ function openSlotPopover(slot: DefenseSlot): void {
 
   popover.classList.remove('hidden');
 
-  const px = slot.nx * viewW;
+  const px = (slot.nx - state.cameraX) * viewW;
   const py = slot.ny * viewH;
   const rect = popover.getBoundingClientRect();
   const left = Math.max(12, Math.min(viewW - rect.width - 12, px - rect.width - 28));
@@ -167,18 +167,76 @@ function openSlotPopover(slot: DefenseSlot): void {
   popover.style.top = `${top}px`;
 }
 
-canvas.addEventListener('pointermove', (ev) => {
-  lastPointerType = ev.pointerType;
-  mouseNx = ev.clientX / viewW;
-  mouseNy = ev.clientY / viewH;
-});
+function clampCamera(cx: number): number {
+  return Math.max(0, Math.min(WORLD_WIDTH - 1, cx));
+}
+
+let dragMode: 'none' | 'pan' | 'minimap' = 'none';
+let dragStartX = 0;
+let dragStartY = 0;
+let dragStartCam = 0;
+let dragMoved = false;
+const keysHeld = new Set<string>();
+
+function jumpMinimap(clientX: number): void {
+  const mm = getMinimapRect(viewW, viewH);
+  const ratio = Math.max(0, Math.min(1, (clientX - mm.x) / mm.mw));
+  state.cameraX = clampCamera(ratio * WORLD_WIDTH - 0.5);
+}
 
 canvas.addEventListener('pointerdown', (ev) => {
   sound.unlock();
   lastPointerType = ev.pointerType;
+  mouseNx = ev.clientX / viewW + state.cameraX;
+  mouseNy = ev.clientY / viewH;
+
   if (state.phase !== 'playing') return;
 
-  const nx = ev.clientX / viewW;
+  const mm = getMinimapRect(viewW, viewH);
+  if (ev.clientX >= mm.x && ev.clientX <= mm.x + mm.mw && ev.clientY >= mm.y && ev.clientY <= mm.y + mm.mh) {
+    dragMode = 'minimap';
+    jumpMinimap(ev.clientX);
+    return;
+  }
+
+  dragMode = 'pan';
+  dragStartX = ev.clientX;
+  dragStartY = ev.clientY;
+  dragStartCam = state.cameraX;
+  dragMoved = false;
+});
+
+canvas.addEventListener('pointermove', (ev) => {
+  lastPointerType = ev.pointerType;
+  mouseNx = ev.clientX / viewW + state.cameraX;
+  mouseNy = ev.clientY / viewH;
+
+  if (dragMode === 'minimap') {
+    jumpMinimap(ev.clientX);
+    return;
+  }
+
+  if (dragMode === 'pan') {
+    const dx = ev.clientX - dragStartX;
+    const dy = ev.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 8) {
+      dragMoved = true;
+      hidePopover();
+    }
+    if (dragMoved) {
+      state.cameraX = clampCamera(dragStartCam - dx / viewW);
+    }
+  }
+});
+
+window.addEventListener('pointerup', (ev) => {
+  if (dragMode === 'none') return;
+  const wasPanClick = dragMode === 'pan' && !dragMoved;
+  dragMode = 'none';
+
+  if (!wasPanClick || state.phase !== 'playing') return;
+
+  const nx = ev.clientX / viewW + state.cameraX;
   const ny = ev.clientY / viewH;
   const isTouch = ev.pointerType === 'touch' || viewW < 768;
 
@@ -273,6 +331,7 @@ btnOverdrive.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (ev) => {
+  keysHeld.add(ev.key);
   if (state.phase !== 'playing' && state.phase !== 'paused') return;
   if (ev.code === 'Space') {
     ev.preventDefault();
@@ -287,6 +346,10 @@ window.addEventListener('keydown', (ev) => {
     state.airstrikeAiming = false;
     hidePopover();
   }
+});
+
+window.addEventListener('keyup', (ev) => {
+  keysHeld.delete(ev.key);
 });
 
 function syncHud(): void {
@@ -349,6 +412,9 @@ function render(): void {
     ctx.translate(sx, sy);
   }
 
+  ctx.save();
+  ctx.translate(-state.cameraX * viewW, 0);
+
   drawEnvironment(ctx, viewW, viewH, state);
   drawSlots(ctx, viewW, viewH, state.slots, state.selectedSlotId, state.time);
   drawTowers(ctx, viewW, viewH, state.slots, state.selectedSlotId, state.time, state.overdriveActive > 0);
@@ -362,11 +428,21 @@ function render(): void {
   }
 
   ctx.restore();
+
+  drawMinimap(ctx, viewW, viewH, state);
+  ctx.restore();
 }
 
 function loop(now: number): void {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
+
+  if (keysHeld.has('ArrowLeft') || keysHeld.has('a') || keysHeld.has('A')) {
+    state.cameraX = clampCamera(state.cameraX - dt * 0.65);
+  }
+  if (keysHeld.has('ArrowRight') || keysHeld.has('d') || keysHeld.has('D')) {
+    state.cameraX = clampCamera(state.cameraX + dt * 0.65);
+  }
 
   if (state.phase === 'title') {
     state.time += Math.min(0.05, dt);

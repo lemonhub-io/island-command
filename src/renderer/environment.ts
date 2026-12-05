@@ -1,3 +1,4 @@
+import { CITADEL_NX, WORLD_WIDTH } from '../config';
 import type { DefenseSlot, GameState } from '../types';
 
 interface SkyTheme {
@@ -79,20 +80,22 @@ export function drawEnvironment(
   const horizonY = h * 0.22;
   const t = state.time;
 
+  const worldW = w * WORLD_WIDTH;
+
   // 1. Sky Gradient
   const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 14);
   skyGrad.addColorStop(0, theme.top);
   skyGrad.addColorStop(0.55, theme.mid);
   skyGrad.addColorStop(1, theme.horizon);
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, w, horizonY + 14);
+  ctx.fillRect(0, 0, worldW, horizonY + 14);
 
   // High-altitude cirrus streaks
   ctx.save();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.lineWidth = 1.5;
-  for (let i = 0; i < 4; i++) {
-    const cx = (((0.18 + i * 0.23 + t * 0.0015) % 1.2) - 0.1) * w;
+  for (let i = 0; i < 6; i++) {
+    const cx = (((0.12 + i * 0.24 + t * 0.0015) % (WORLD_WIDTH + 0.2)) - 0.1) * w;
     const cy = horizonY * (0.18 + (i % 2) * 0.12);
     ctx.beginPath();
     ctx.moveTo(cx - 50, cy);
@@ -102,7 +105,7 @@ export function drawEnvironment(
   ctx.restore();
 
   // 2. Sun & Multi-Ring Atmospheric Halo
-  const sunX = w * 0.27;
+  const sunX = w * 0.38;
   const sunY = horizonY * 0.62;
   const sunR = Math.min(w, h) * 0.046;
 
@@ -124,20 +127,20 @@ export function drawEnvironment(
   drawClouds(ctx, w, horizonY, t, theme);
 
   // 4. Ocean Base (deep pelagic west -> turquoise lagoon east)
-  const seaGrad = ctx.createLinearGradient(0, horizonY, w * 0.86, horizonY);
+  const seaGrad = ctx.createLinearGradient(0, horizonY, worldW * 0.9, horizonY);
   seaGrad.addColorStop(0, theme.seaDeep);
-  seaGrad.addColorStop(0.5, theme.seaMid);
-  seaGrad.addColorStop(0.82, theme.seaShallow);
+  seaGrad.addColorStop(0.45, theme.seaMid);
+  seaGrad.addColorStop(0.84, theme.seaShallow);
   seaGrad.addColorStop(1, '#36bac9');
   ctx.fillStyle = seaGrad;
-  ctx.fillRect(0, horizonY, w, h - horizonY);
+  ctx.fillRect(0, horizonY, worldW, h - horizonY);
 
   // Horizon atmospheric mist band
   const mistGrad = ctx.createLinearGradient(0, horizonY - 4, 0, horizonY + 34);
   mistGrad.addColorStop(0, theme.haze);
   mistGrad.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = mistGrad;
-  ctx.fillRect(0, horizonY - 4, w, 38);
+  ctx.fillRect(0, horizonY - 4, worldW, 38);
 
   // Depth vignette
   const depthGrad = ctx.createLinearGradient(0, horizonY, 0, h);
@@ -145,7 +148,7 @@ export function drawEnvironment(
   depthGrad.addColorStop(0.3, 'rgba(0,0,0,0)');
   depthGrad.addColorStop(1, 'rgba(4,14,28,0.38)');
   ctx.fillStyle = depthGrad;
-  ctx.fillRect(0, horizonY, w, h - horizonY);
+  ctx.fillRect(0, horizonY, worldW, h - horizonY);
 
   // 5. Sun Shimmer & Water Glints
   drawWaterShimmer(ctx, w, h, horizonY, sunX, t);
@@ -156,10 +159,13 @@ export function drawEnvironment(
   // 7. Distant Western Mainland Silhouette (Red Staging Coast)
   drawWesternMainland(ctx, w, h, horizonY, t);
 
-  // 8. Eastern Island (Blue Territory)
+  // 8. Mid-Strait Reefs, Channel Buoys & Forward Outpost Island
+  drawStraitReefs(ctx, w, h, t);
+
+  // 9. Eastern Island (Blue Territory)
   drawEasternIsland(ctx, w, h, horizonY, t, state.overdriveActive > 0);
 
-  // 9. Soaring Sea Gulls
+  // 10. Soaring Sea Gulls
   drawSeagulls(ctx, w, h, horizonY, t);
 }
 
@@ -173,12 +179,13 @@ function drawClouds(
   const clouds = [
     { base: 0.14, y: 0.36, scale: 1.0, speed: 0.0042 },
     { base: 0.43, y: 0.24, scale: 1.28, speed: 0.003 },
-    { base: 0.71, y: 0.43, scale: 0.88, speed: 0.005 },
-    { base: 0.92, y: 0.27, scale: 1.08, speed: 0.0036 }
+    { base: 0.78, y: 0.43, scale: 0.88, speed: 0.005 },
+    { base: 1.12, y: 0.27, scale: 1.12, speed: 0.0036 },
+    { base: 1.46, y: 0.38, scale: 0.94, speed: 0.0045 }
   ];
 
   for (const c of clouds) {
-    const x = (((c.base + t * c.speed) % 1.26) - 0.13) * w;
+    const x = (((c.base + t * c.speed) % (WORLD_WIDTH + 0.26)) - 0.13) * w;
     const y = horizonY * c.y;
     const s = Math.min(w, horizonY * 4.5) * 0.042 * c.scale;
 
@@ -251,10 +258,10 @@ function drawOceanWaves(
   for (let r = 0; r < rows; r++) {
     const p = (r + 0.4) / rows;
     const y = horizonY + p * (h - horizonY);
-    const cols = 8;
+    const cols = 13;
     for (let c = 0; c < cols; c++) {
       const seed = r * 11.3 + c * 6.7;
-      const x = ((c + 0.5) / cols) * w * 0.74 + Math.sin(t * 0.85 + seed) * 24;
+      const x = ((c + 0.5) / cols) * w * 1.32 + Math.sin(t * 0.85 + seed) * 24;
       const len = (16 + p * 36) * (0.8 + 0.2 * Math.sin(t * 1.4 + seed));
       const alpha = 0.06 + 0.1 * Math.sin(t * 1.9 + seed);
       if (alpha <= 0.02) continue;
@@ -377,6 +384,79 @@ function drawWesternMainland(
   ctx.restore();
 }
 
+function drawStraitReefs(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void {
+  ctx.save();
+
+  // Mid-strait submerged sandbars
+  ctx.fillStyle = 'rgba(72, 202, 212, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.52, h * 0.37, w * 0.048, h * 0.065, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(w * 0.69, h * 0.78, w * 0.055, h * 0.072, -0.18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Channel navigation buoys
+  const buoys = [
+    [0.44, 0.45],
+    [0.64, 0.57],
+    [0.82, 0.34]
+  ];
+  for (const [bx, by] of buoys) {
+    const bob = Math.sin(t * 2.4 + bx * 10) * 2.5;
+    const x = w * bx;
+    const y = h * by + bob;
+    ctx.fillStyle = 'rgba(224, 248, 255, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 3, 7, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(x - 2.5, y - 5, 5, 7);
+    const blink = 0.4 + 0.6 * Math.sin(t * 3.5 + bx * 7);
+    ctx.fillStyle = `rgba(253, 224, 71, ${blink})`;
+    ctx.beginPath();
+    ctx.arc(x, y - 6, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Forward Reef Outpost Island (nx = 0.96, ny = 0.48)
+  const ox = w * 0.96;
+  const oy = h * 0.48;
+  const unit = Math.min(w, h);
+  const surf = Math.sin(t * 2.3) * 2.5;
+
+  // Turquoise reef halo
+  ctx.fillStyle = 'rgba(84, 224, 218, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(ox, oy, unit * 0.095, unit * 0.075, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Animated surf ring
+  ctx.strokeStyle = 'rgba(236, 253, 255, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(ox, oy, unit * 0.072 + surf, unit * 0.056 + surf * 0.7, -0.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Sand & rocky islet
+  ctx.fillStyle = '#e5ca93';
+  ctx.beginPath();
+  ctx.ellipse(ox, oy, unit * 0.062, unit * 0.048, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#5c6670';
+  ctx.beginPath();
+  ctx.ellipse(ox + unit * 0.004, oy, unit * 0.046, unit * 0.036, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#338f57';
+  ctx.beginPath();
+  ctx.ellipse(ox + unit * 0.006, oy - unit * 0.002, unit * 0.034, unit * 0.026, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawPalmTree(ctx, ox - unit * 0.03, oy - unit * 0.015, unit * 0.015, t + 2.4);
+
+  ctx.restore();
+}
+
 function drawEasternIsland(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -386,18 +466,19 @@ function drawEasternIsland(
   overdrive: boolean
 ): void {
   ctx.save();
+  const worldW = w * WORLD_WIDTH;
 
   // Underwater coral / reef shadows
   ctx.fillStyle = 'rgba(19, 108, 128, 0.28)';
   ctx.beginPath();
-  ctx.ellipse(w * 0.65, h * 0.46, w * 0.05, h * 0.14, -0.15, 0, Math.PI * 2);
-  ctx.ellipse(w * 0.67, h * 0.72, w * 0.055, h * 0.16, 0.12, 0, Math.PI * 2);
+  ctx.ellipse(w * 1.22, h * 0.46, w * 0.05, h * 0.14, -0.15, 0, Math.PI * 2);
+  ctx.ellipse(w * 1.24, h * 0.72, w * 0.055, h * 0.16, 0.12, 0, Math.PI * 2);
   ctx.fill();
 
   // Shallow turquoise lagoon glow
   ctx.fillStyle = 'rgba(84, 224, 218, 0.24)';
   ctx.beginPath();
-  ctx.ellipse(w * 0.68, h * 0.53, w * 0.072, h * 0.31, -0.06, 0, Math.PI * 2);
+  ctx.ellipse(w * 1.25, h * 0.53, w * 0.072, h * 0.31, -0.06, 0, Math.PI * 2);
   ctx.fill();
 
   // Dual-layer animated surf foam
@@ -406,36 +487,36 @@ function drawEasternIsland(
   ctx.strokeStyle = 'rgba(236, 253, 255, 0.48)';
   ctx.lineWidth = 6.5;
   ctx.beginPath();
-  ctx.moveTo(w * 0.77, horizonY + 10);
-  ctx.bezierCurveTo(w * 0.68 + surf1, h * 0.35, w * 0.67 - surf1, h * 0.64, w * 0.73 + surf1, h * 0.96);
+  ctx.moveTo(w * 1.34, horizonY + 10);
+  ctx.bezierCurveTo(w * 1.25 + surf1, h * 0.35, w * 1.24 - surf1, h * 0.64, w * 1.3 + surf1, h * 0.96);
   ctx.stroke();
 
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(w * 0.76, horizonY + 14);
-  ctx.bezierCurveTo(w * 0.665 + surf2, h * 0.36, w * 0.655 - surf2, h * 0.64, w * 0.715 + surf2, h * 0.96);
+  ctx.moveTo(w * 1.33, horizonY + 14);
+  ctx.bezierCurveTo(w * 1.235 + surf2, h * 0.36, w * 1.225 - surf2, h * 0.64, w * 1.285 + surf2, h * 0.96);
   ctx.stroke();
 
   // 1. Wet & Golden Sandy Beach
-  const sandGrad = ctx.createLinearGradient(w * 0.69, 0, w, 0);
+  const sandGrad = ctx.createLinearGradient(w * 1.26, 0, worldW, 0);
   sandGrad.addColorStop(0, '#edd6a6');
   sandGrad.addColorStop(0.42, '#d8b67b');
   sandGrad.addColorStop(1, '#b59058');
   ctx.fillStyle = sandGrad;
   ctx.beginPath();
-  ctx.moveTo(w * 0.78, horizonY + 6);
-  ctx.bezierCurveTo(w * 0.7, h * 0.36, w * 0.69, h * 0.64, w * 0.74, h);
-  ctx.lineTo(w, h);
-  ctx.lineTo(w, horizonY + 6);
+  ctx.moveTo(w * 1.35, horizonY + 6);
+  ctx.bezierCurveTo(w * 1.27, h * 0.36, w * 1.26, h * 0.64, w * 1.31, h);
+  ctx.lineTo(worldW, h);
+  ctx.lineTo(worldW, horizonY + 6);
   ctx.closePath();
   ctx.fill();
 
   // Coastal rock outcrops on beach
   const rocks = [
-    [0.72, 0.32, 8],
-    [0.71, 0.56, 10],
-    [0.73, 0.85, 11]
+    [1.29, 0.32, 8],
+    [1.28, 0.56, 10],
+    [1.3, 0.85, 11]
   ];
   for (const [rx, ry, rr] of rocks) {
     ctx.fillStyle = '#5c6670';
@@ -451,10 +532,10 @@ function drawEasternIsland(
   // 2. Sculpted Cliff Escarpment (with West sunlit edge)
   ctx.fillStyle = '#5e6873';
   ctx.beginPath();
-  ctx.moveTo(w * 0.81, horizonY + 18);
-  ctx.bezierCurveTo(w * 0.74, h * 0.38, w * 0.73, h * 0.62, w * 0.78, h * 0.94);
-  ctx.lineTo(w, h * 0.96);
-  ctx.lineTo(w, horizonY + 18);
+  ctx.moveTo(w * 1.38, horizonY + 18);
+  ctx.bezierCurveTo(w * 1.31, h * 0.38, w * 1.3, h * 0.62, w * 1.35, h * 0.94);
+  ctx.lineTo(worldW, h * 0.96);
+  ctx.lineTo(worldW, horizonY + 18);
   ctx.closePath();
   ctx.fill();
 
@@ -462,28 +543,28 @@ function drawEasternIsland(
   ctx.strokeStyle = 'rgba(203, 213, 225, 0.22)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(w * 0.805, horizonY + 24);
-  ctx.bezierCurveTo(w * 0.748, h * 0.39, w * 0.74, h * 0.62, w * 0.788, h * 0.92);
+  ctx.moveTo(w * 1.375, horizonY + 24);
+  ctx.bezierCurveTo(w * 1.318, h * 0.39, w * 1.31, h * 0.62, w * 1.358, h * 0.92);
   ctx.stroke();
 
   // 3. Lush Emerald Highland Plateau
-  const grassGrad = ctx.createLinearGradient(w * 0.76, horizonY, w, h);
+  const grassGrad = ctx.createLinearGradient(w * 1.33, horizonY, worldW, h);
   grassGrad.addColorStop(0, '#4aae6c');
   grassGrad.addColorStop(0.55, '#2d824f');
   grassGrad.addColorStop(1, '#1b5737');
   ctx.fillStyle = grassGrad;
   ctx.beginPath();
-  ctx.moveTo(w * 0.82, horizonY + 24);
-  ctx.bezierCurveTo(w * 0.755, h * 0.39, w * 0.75, h * 0.62, w * 0.8, h * 0.91);
-  ctx.lineTo(w, h * 0.93);
-  ctx.lineTo(w, horizonY + 24);
+  ctx.moveTo(w * 1.39, horizonY + 24);
+  ctx.bezierCurveTo(w * 1.325, h * 0.39, w * 1.32, h * 0.62, w * 1.37, h * 0.91);
+  ctx.lineTo(worldW, h * 0.93);
+  ctx.lineTo(worldW, horizonY + 24);
   ctx.closePath();
   ctx.fill();
 
   // Highland elevation contour
   ctx.fillStyle = 'rgba(134, 239, 172, 0.14)';
   ctx.beginPath();
-  ctx.ellipse(w * 0.895, h * 0.53, w * 0.08, h * 0.21, 0.08, 0, Math.PI * 2);
+  ctx.ellipse(w * 1.47, h * 0.53, w * 0.08, h * 0.21, 0.08, 0, Math.PI * 2);
   ctx.fill();
 
   // 4. Tactical Concrete Roads linking Citadel to Defense Slots
@@ -492,42 +573,43 @@ function drawEasternIsland(
   ctx.lineWidth = Math.max(4, Math.min(w, h) * 0.008);
   ctx.lineCap = 'round';
   const roadTargets = [
-    [0.81, 0.3],
-    [0.74, 0.42],
-    [0.79, 0.54],
-    [0.75, 0.67],
-    [0.84, 0.75]
+    [1.38, 0.29],
+    [1.31, 0.42],
+    [1.36, 0.55],
+    [1.32, 0.68],
+    [1.41, 0.77],
+    [1.46, 0.39]
   ];
   for (const [tx, ty] of roadTargets) {
     ctx.beginPath();
-    ctx.moveTo(w * 0.915, h * 0.53);
+    ctx.moveTo(w * CITADEL_NX, h * 0.53);
     ctx.lineTo(w * tx, h * ty);
     ctx.stroke();
   }
   ctx.restore();
 
   // Helipad beside Citadel
-  drawHelipad(ctx, w * 0.87, h * 0.54, Math.min(w, h) * 0.025);
+  drawHelipad(ctx, w * 1.44, h * 0.54, Math.min(w, h) * 0.025);
 
   // Coastal Lighthouse on North Cape
-  drawLighthouse(ctx, w * 0.85, h * 0.24, Math.min(w, h) * 0.032, t);
+  drawLighthouse(ctx, w * 1.42, h * 0.24, Math.min(w, h) * 0.032, t);
 
   // 5. Lush Swaying Palm Trees
   const palms = [
-    { nx: 0.77, ny: 0.33, s: 0.92 },
-    { nx: 0.88, ny: 0.28, s: 1.08 },
-    { nx: 0.89, ny: 0.43, s: 0.96 },
-    { nx: 0.87, ny: 0.64, s: 1.02 },
-    { nx: 0.79, ny: 0.79, s: 0.88 },
-    { nx: 0.94, ny: 0.72, s: 1.12 },
-    { nx: 0.93, ny: 0.38, s: 0.95 }
+    { nx: 1.34, ny: 0.33, s: 0.92 },
+    { nx: 1.45, ny: 0.28, s: 1.08 },
+    { nx: 1.49, ny: 0.43, s: 0.96 },
+    { nx: 1.44, ny: 0.64, s: 1.02 },
+    { nx: 1.36, ny: 0.79, s: 0.88 },
+    { nx: 1.54, ny: 0.72, s: 1.12 },
+    { nx: 1.53, ny: 0.36, s: 0.95 }
   ];
   for (const p of palms) {
     drawPalmTree(ctx, w * p.nx, h * p.ny, Math.min(w, h) * 0.022 * p.s, t + p.nx * 7);
   }
 
   // 6. Blue Command Citadel (East HQ)
-  drawCommandCitadel(ctx, w * 0.915, h * 0.53, Math.min(w, h) * 0.046, t, overdrive);
+  drawCommandCitadel(ctx, w * CITADEL_NX, h * 0.53, Math.min(w, h) * 0.046, t, overdrive);
 
   ctx.restore();
 }
@@ -726,8 +808,8 @@ function drawSeagulls(ctx: CanvasRenderingContext2D, w: number, _h: number, hori
   ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
   ctx.lineWidth = 1.6;
   ctx.lineCap = 'round';
-  for (let i = 0; i < 4; i++) {
-    const gx = (((0.58 + i * 0.09 + t * 0.012) % 1.1) - 0.05) * w;
+  for (let i = 0; i < 6; i++) {
+    const gx = (((0.42 + i * 0.16 + t * 0.012) % (WORLD_WIDTH + 0.1)) - 0.05) * w;
     const gy = horizonY * (0.45 + (i % 2) * 0.16) + Math.sin(t * 2 + i) * 6;
     const flap = Math.sin(t * 7.5 + i * 1.9) * 3.5;
     ctx.beginPath();
@@ -797,4 +879,72 @@ export function drawSlots(
       ctx.restore();
     }
   }
+}
+
+export function getMinimapRect(w: number, h: number): { x: number; y: number; mw: number; mh: number } {
+  const isMobile = w <= 768;
+  const mw = isMobile ? Math.min(180, w * 0.48) : 200;
+  const mh = isMobile ? 42 : 48;
+  const x = (w - mw) * 0.5;
+  const y = isMobile ? h - mh - 74 : h - mh - 16;
+  return { x, y, mw, mh };
+}
+
+export function drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number, state: GameState): void {
+  if (state.phase === 'title') return;
+  const { x, y, mw, mh } = getMinimapRect(w, h);
+
+  ctx.save();
+
+  // Translucent slate-glass background
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(x, y, mw, mh, 10);
+  ctx.fill();
+
+  // West Red Mainland strip
+  ctx.fillStyle = 'rgba(127, 29, 29, 0.65)';
+  ctx.beginPath();
+  ctx.roundRect(x + 3, y + 3, mw * 0.08, mh - 6, 4);
+  ctx.fill();
+
+  // Forward reef dot
+  ctx.fillStyle = 'rgba(74, 222, 128, 0.45)';
+  ctx.beginPath();
+  ctx.arc(x + (0.96 / WORLD_WIDTH) * mw, y + mh * 0.48, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // East Blue Island strip
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.45)';
+  ctx.beginPath();
+  ctx.roundRect(x + (1.28 / WORLD_WIDTH) * mw, y + 3, (0.32 / WORLD_WIDTH) * mw - 3, mh - 6, 4);
+  ctx.fill();
+
+  // Defense towers (blue dots)
+  for (const s of state.slots) {
+    if (!s.tower) continue;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(x + (s.nx / WORLD_WIDTH) * mw, y + s.ny * mh, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Enemies (red dots)
+  for (const e of state.enemies) {
+    ctx.fillStyle = e.type === 'dreadnought' ? '#fde047' : '#f87171';
+    ctx.beginPath();
+    ctx.arc(x + (e.nx / WORLD_WIDTH) * mw, y + e.ny * mh, e.type === 'dreadnought' ? 3 : 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Camera viewport indicator
+  const vx = x + (state.cameraX / WORLD_WIDTH) * mw;
+  const vw = (1 / WORLD_WIDTH) * mw;
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(vx, y + 2, vw, mh - 4, 6);
+  ctx.stroke();
+
+  ctx.restore();
 }

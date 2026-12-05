@@ -140,6 +140,7 @@ export interface GameState {
   airstrikeCd: number;
   overdriveCd: number;
   overdriveActive: number;
+  cameraX: number;
   shake: number;
   nextId: number;
 }

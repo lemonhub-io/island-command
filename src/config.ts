@@ -167,14 +167,25 @@ export const ENEMY_SPECS: Record<EnemyType, EnemySpec> = {
   }
 };
 
+export const WORLD_WIDTH = 1.6;
+export const ISLAND_BEACH_NX = 1.285;
+export const CITADEL_NX = 1.495;
+export const MAINLAND_SPAWN_NX = 0.085;
+
 export const INITIAL_SLOTS: Array<{ id: string; nx: number; ny: number; kind: SlotKind; label: string }> = [
-  { id: 'cliff-n', nx: 0.81, ny: 0.30, kind: 'land', label: '北崖炮位' },
-  { id: 'beach-n', nx: 0.74, ny: 0.42, kind: 'land', label: '北滩阵地' },
-  { id: 'citadel-w', nx: 0.79, ny: 0.54, kind: 'land', label: '中枢高地' },
-  { id: 'beach-s', nx: 0.75, ny: 0.67, kind: 'land', label: '南滩阵地' },
-  { id: 'cliff-s', nx: 0.84, ny: 0.75, kind: 'land', label: '南崖炮位' },
-  { id: 'sea-n', nx: 0.64, ny: 0.36, kind: 'sea', label: '北礁锚地' },
-  { id: 'sea-s', nx: 0.65, ny: 0.63, kind: 'sea', label: '南礁锚地' }
+  // Forward Reef Outpost
+  { id: 'outpost-reef', nx: 0.96, ny: 0.48, kind: 'land', label: '前哨礁堡' },
+  { id: 'sea-mid', nx: 0.88, ny: 0.68, kind: 'sea', label: '外海锚地' },
+  // Near-shore Reef Channels
+  { id: 'sea-n', nx: 1.16, ny: 0.35, kind: 'sea', label: '北礁锚地' },
+  { id: 'sea-s', nx: 1.18, ny: 0.65, kind: 'sea', label: '南礁锚地' },
+  // Eastern Main Island
+  { id: 'cliff-n', nx: 1.38, ny: 0.29, kind: 'land', label: '北崖炮位' },
+  { id: 'beach-n', nx: 1.31, ny: 0.42, kind: 'land', label: '北滩阵地' },
+  { id: 'citadel-w', nx: 1.36, ny: 0.55, kind: 'land', label: '中枢高地' },
+  { id: 'beach-s', nx: 1.32, ny: 0.68, kind: 'land', label: '南滩阵地' },
+  { id: 'cliff-s', nx: 1.41, ny: 0.77, kind: 'land', label: '南崖炮位' },
+  { id: 'ridge-e', nx: 1.46, ny: 0.39, kind: 'land', label: '东岭阵地' }
 ];
 
 export const WAVES: WaveDef[] = [
@@ -239,6 +250,3 @@ export const SKILL_COOLDOWNS = {
   airstrike: 16,
   overdrive: 20
 };
-
-export const ISLAND_BEACH_NX = 0.715;
-export const MAINLAND_SPAWN_NX = 0.08;

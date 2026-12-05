@@ -1,12 +1,14 @@
 import { sound } from '../audio';
 import {
+  CITADEL_NX,
   ENEMY_SPECS,
   INITIAL_SLOTS,
   ISLAND_BEACH_NX,
   MAINLAND_SPAWN_NX,
   SKILL_COOLDOWNS,
   TOWER_SPECS,
-  WAVES
+  WAVES,
+  WORLD_WIDTH
 } from '../config';
 import type { DefenseSlot, Enemy, EnemyType, GameState, Projectile, TowerType } from '../types';
 
@@ -57,6 +59,7 @@ export function createInitialState(): GameState {
     airstrikeCd: 0,
     overdriveCd: 0,
     overdriveActive: 0,
+    cameraX: WORLD_WIDTH - 1,
     shake: 0,
     nextId: 1
   };
@@ -115,7 +118,7 @@ export function callNextWaveEarly(state: GameState): boolean {
   if (state.phase !== 'playing' || state.waveActive) return false;
   state.supply += 35;
   state.texts.push({
-    nx: 0.85,
+    nx: CITADEL_NX - 0.12,
     ny: 0.45,
     text: '+35 提前迎敌',
     color: '#fde047',
@@ -192,9 +195,9 @@ export function triggerOverdrive(state: GameState): boolean {
   const heal = 18;
   state.hp = Math.min(state.maxHp, state.hp + heal);
   sound.playUi(820);
-  spawnRing(state, 0.915, 0.53, '#fde047', 0.09);
+  spawnRing(state, CITADEL_NX, 0.53, '#fde047', 0.09);
   state.texts.push({
-    nx: 0.9,
+    nx: CITADEL_NX - 0.02,
     ny: 0.45,
     text: `防线修复 +${heal}`,
     color: '#86efac',
@@ -214,11 +217,11 @@ export function launchAirstrike(state: GameState, targetNx: number, targetNy: nu
   for (const dy of offsets) {
     state.jets.push({
       id: state.nextId++,
-      nx: 1.06,
+      nx: WORLD_WIDTH + 0.08,
       ny: Math.max(0.27, Math.min(0.86, targetNy + dy)),
-      targetNx: Math.max(0.12, Math.min(0.68, targetNx)),
+      targetNx: Math.max(0.12, Math.min(ISLAND_BEACH_NX - 0.04, targetNx)),
       dropped: false,
-      speed: 0.42
+      speed: 0.46
     });
   }
   return true;
@@ -252,7 +255,7 @@ export function stepGame(state: GameState, rawDt: number): void {
     state.waveRestTimer = 7.5;
     state.supply += 45;
     state.texts.push({
-      nx: 0.5,
+      nx: state.cameraX + 0.5,
       ny: 0.32,
       text: '波次击退 +45',
       color: '#7dd3fc',
@@ -470,7 +473,7 @@ function updateEnemies(state: GameState, dt: number): void {
           ny: e.ny,
           startNx: e.nx,
           startNy: e.ny,
-          targetNx: 0.78 + Math.random() * 0.12,
+          targetNx: ISLAND_BEACH_NX + 0.07 + Math.random() * 0.14,
           targetNy,
           targetId: null,
           progress: 0,
@@ -484,7 +487,7 @@ function updateEnemies(state: GameState, dt: number): void {
     }
 
     // Reached island beach / citadel
-    const breachNx = e.isAir ? 0.88 : ISLAND_BEACH_NX;
+    const breachNx = e.isAir ? CITADEL_NX - 0.04 : ISLAND_BEACH_NX;
     if (e.nx >= breachNx) {
       state.hp = Math.max(0, state.hp - e.damageToIsland);
       state.shake = Math.min(12, state.shake + 6);
